@@ -194,7 +194,7 @@ L'utilisateur ne peut pas distinguer un problème d'impédance d'un mauvais mote
 
 **`DESIGN.md` est la source de vérité.** Cette section n'en est que le rappel ; en cas d'écart, `DESIGN.md` gagne.
 
-Direction : **un studio sombre, un seul accent**. Tonecraft possède la coque — noir et gris neutres, barre, chaîne, transport, dialogues. Chaque ampli ne possède que sa tête : matière, inscription, vitrail, accent de ses boutons. GUILT est l'identité de la capture Lead ; les autres captures portent la tête neutre Tonecraft. Aucune référence à un plugin existant ni à un artiste : `PRODUCT.md` §7 l'interdit.
+Direction : **un studio sombre, un seul accent**. Tonecraft possède la coque — noir et gris neutres, barre, chaîne, transport, dialogues. Chaque ampli ne possède que sa tête : matière, inscription, vitrail, accent de ses boutons. La tête suit la capture (`app/heads.ts`) : GUILT pour Lead, BRIAR pour British et ses trois canaux, UMBRA pour Modern metal boost, FACET pour Polyphia, GALA pour Modern metal ; les autres captures portent la tête neutre Tonecraft. Aucune référence à un plugin existant ni à un artiste : `PRODUCT.md` §7 l'interdit.
 
 - Pas de tolex, pas de chrome, pas de vis décoratives hors de la tête d'ampli. La coque reste plate.
 - Trois surfaces (`--surface-0..2`), trois niveaux de texte, **un seul accent, violet** (`--violet-*`, `--accent`). `--ember` est réservé à l'enregistrement, à l'écrêtage et à la destruction. `--iris` aux anneaux de focus.

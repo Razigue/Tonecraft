@@ -23,6 +23,7 @@ import { PARAMS, STAGES } from '../schema/params.ts';
 import { validateSchema } from '../schema/validate.ts';
 import { generateHeader, GENERATED_HEADER } from '../schema/generate.ts';
 import { PRESETS, DEFAULT_PRESET } from '../app/presets.ts';
+import { HEADS, headOf } from '../app/heads.ts';
 import { CABS } from '../engine/ir.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -40,11 +41,12 @@ const onFaders = [
   ...[...rig.matchAll(/<Knob\s+(?:compact(?:=\{[^}]*\})?\s+)?param=\{param\('([^']+)'\)\}/g)].map(m => m[1]!),
   ...[...rig.matchAll(/\{#each \[([^\]]+)\] as id\}<Knob/g)]
     .flatMap(m => [...m[1]!.matchAll(/'([^']+)'/g)].map(x => x[1]!)),
-  // The GUILT head is a photograph with the controls placed on it, so what it
-  // shows is a table of ids and coordinates rather than seven tags; the pedals
+  // A head is a photograph with the controls placed on it, so what it shows is
+  // a table of ids (`PLATE`, AmpHead.svelte) rather than seven tags; the pedals
   // behind the band's one key are a table for the same reason. Both are still
   // the source that renders, so reading them keeps this check honest.
-  ...[...rig.matchAll(/\{ id: '([^']+)', x: [\d.]+ \}/g)].map(m => m[1]!),
+  ...[...rig.matchAll(/const PLATE: readonly string\[\] = \[([^\]]+)\]/g)]
+    .flatMap(m => [...m[1]!.matchAll(/'([^']+)'/g)].map(x => x[1]!)),
   ...[...rig.matchAll(/knobs: \[([^\]]+)\]/g)]
     .flatMap(m => [...m[1]!.matchAll(/'([^']+)'/g)].map(x => x[1]!)),
 ];
@@ -104,6 +106,14 @@ for (const preset of PRESETS) {
     if (!preset.channels.some((c) => c.capture === preset.capture)) {
       errors.push(`preset "${preset.name}" opens on "${preset.capture}", which is not one of its channels`);
     }
+  }
+}
+
+/** A head follows the capture: each names one installed, and no two share it. */
+for (const head of HEADS) {
+  for (const c of head.captures) {
+    if (!captures.has(c)) errors.push(`head "${head.name}" is worn by "${c}", which is not installed`);
+    if (headOf(c) !== head) errors.push(`capture "${c}" is given to more than one head`);
   }
 }
 

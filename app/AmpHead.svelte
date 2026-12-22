@@ -2,7 +2,7 @@
   // The amplifier's head: the one object in the studio with a material, and
   // the only part of the screen an amplifier owns. The Tone mode's stage.
   //
-  // GUILT is a photograph of a head, not a drawing of one. A single raster
+  // A named head (`app/heads.ts`) is a photograph, not a drawing. A single raster
   // carries the cabinet, the handle, the tracery, the plate, its engraved
   // names, the signature and the lead, and nothing is redrawn over it. The DOM
   // adds only what has to move — seven indices, a boost lever, a rocker — and
@@ -13,10 +13,12 @@
   import { PARAMS, type Param } from '../schema/params.ts';
   import { lang } from './locale.svelte.ts';
   import type { Channel } from './presets.ts';
+  import type { Head } from './heads.ts';
 
-  let { isGuilt, ampIlluminated, poweredOff, light, veil, values, resetValues,
+  let { head, ampIlluminated, poweredOff, light, veil, values, resetValues,
     powerBusy, powerDisabled, channels, captureFile, onchannel, onparam, onpower }: {
-    isGuilt: boolean;
+    /** The photographed head this capture wears; null is the neutral one. */
+    head: Head | null;
     /** Running and not bypassed: the lamps are on. */
     ampIlluminated: boolean;
     poweredOff: boolean;
@@ -38,13 +40,9 @@
 
   const t = $derived(lang.ui);
   const param = (id: string): Param => PARAMS.find((p) => p.id === id)!;
-  const skin = `${import.meta.env.BASE_URL}images/guilt.webp`;
-  const shade = `${import.meta.env.BASE_URL}images/guilt-glass-shade.webp`;
-  const bloom = `${import.meta.env.BASE_URL}images/guilt-glass-bloom.webp`;
-  const boostOn = `${import.meta.env.BASE_URL}images/guilt-boost-on.webp`;
-  const boostOff = `${import.meta.env.BASE_URL}images/guilt-boost-off.webp`;
-  const powerOn = `${import.meta.env.BASE_URL}images/guilt-power-on.webp`;
-  const powerOff = `${import.meta.env.BASE_URL}images/guilt-power-off.webp`;
+  const image = (name: string): string => `${import.meta.env.BASE_URL}images/${name}.webp`;
+  const boostOn = image('guilt-boost-on');
+  const boostOff = image('guilt-boost-off');
 
   /**
    * The head's own image, in its own pixels. Every control below is placed in
@@ -53,8 +51,7 @@
    */
   const SKIN_W = 1672;
   const SKIN_H = 941;
-  /** Measured off the raster: the row of caps, and one cap across. */
-  const CAP_Y = 731;
+  /** One cap across; where each stands is the head's own (`app/heads.ts`). */
   const CAP_D = 74;
 
   /**
@@ -64,14 +61,14 @@
    * where there is room to name it. The engraved names read as an amplifier's
    * do: GAIN is what goes into the capture, LEVEL what the boost adds.
    */
-  const PLATE: readonly { id: string; x: number }[] = [
-    { id: 'in_trim', x: 318.5 },
-    { id: 'tone_bass', x: 463 },
-    { id: 'tone_mid', x: 606.5 },
-    { id: 'tone_treble', x: 798.5 },
-    { id: 'tone_presence', x: 937.5 },
-    { id: 'out_master', x: 1079 },
-    { id: 'drive_gain', x: 1218.5 },
+  const PLATE: readonly string[] = [
+    'in_trim',
+    'tone_bass',
+    'tone_mid',
+    'tone_treble',
+    'tone_presence',
+    'out_master',
+    'drive_gain',
   ];
   /** The tracery window plus the halo's margin: the two light layers' crop. */
   const GLASS = { x: 95, y: 174, w: 1486, h: 477 };
@@ -111,22 +108,22 @@
   }
 </script>
 
-<div class="amp-stand" class:guilt={isGuilt}>
-  {#if isGuilt}
-    <section class="amp-head guilt" class:illuminated={ampIlluminated} class:bypassed={poweredOff} aria-label={t.rig.guiltAmp}>
-      <img class="skin-base" src={skin} alt={t.rig.glassAlt} width={SKIN_W} height={SKIN_H} decoding="async" />
+<div class="amp-stand" class:skinned={head !== null}>
+  {#if head !== null}
+    <section class="amp-head skinned" class:illuminated={ampIlluminated} class:bypassed={poweredOff} aria-label={t.rig.namedAmp(head.name)}>
+      <img class="skin-base" src={image(head.id)} alt={t.rig.headAlt[head.id]} width={SKIN_W} height={SKIN_H} decoding="async" />
       <!-- The light, in two layers chroma-keyed out of the raster at build
            (`scripts/make-guilt-layers.mjs`). Nothing here is filtered at
            runtime: only their opacity moves, which is what the meters move. -->
-      <img class="skin-night" src={shade} alt="" aria-hidden="true" width={GLASS.w} height={GLASS.h} decoding="async" style={glassSlot} />
-      <img class="skin-veil" src={shade} alt="" aria-hidden="true" width={GLASS.w} height={GLASS.h} decoding="async" style={`${glassSlot};opacity:${veil * 0.5}`} />
+      <img class="skin-night" src={image(head.shade)} alt="" aria-hidden="true" width={GLASS.w} height={GLASS.h} decoding="async" style={glassSlot} />
+      <img class="skin-veil" src={image(head.shade)} alt="" aria-hidden="true" width={GLASS.w} height={GLASS.h} decoding="async" style={`${glassSlot};opacity:${veil * 0.5}`} />
       <div class="skin-bloom" aria-hidden="true" style={glassSlot}>
-        <img src={bloom} alt="" width={GLASS.w} height={GLASS.h} decoding="async" style={`opacity:${0.12 + light * 0.3}`} />
+        <img src={image(head.bloom)} alt="" width={GLASS.w} height={GLASS.h} decoding="async" style={`opacity:${0.12 + light * 0.3}`} />
       </div>
 
-      {#each PLATE as c (c.id)}
-        <span class="cap-slot" style={slot(c.x, CAP_Y, CAP_D, CAP_D)}>
-          <Knob skin param={param(c.id)} label={t.params[c.id]} value={values[c.id]!} resetValue={resetValues[c.id]} onchange={(v) => onparam(c.id, v)} />
+      {#each PLATE as id, i (id)}
+        <span class="cap-slot" style={slot(head.caps[i]!, head.capY, CAP_D, CAP_D)}>
+          <Knob skin param={param(id)} label={t.params[id]} value={values[id]!} resetValue={resetValues[id]} onchange={(v) => onparam(id, v)} />
         </span>
       {/each}
 
@@ -149,10 +146,30 @@
              opaque changes, so the rocker tips and the lamp warms while the
              metal they are bolted to stays put. It replaces a bezel that was
              built in CSS and never sat on the same surface as the plate. -->
-        <img class="lever lamp" class:shown={ampIlluminated} src={powerOn} alt="" aria-hidden="true" width="240" height="345" decoding="async" />
-        <img class="lever lamp" class:shown={!ampIlluminated} src={powerOff} alt="" aria-hidden="true" width="240" height="345" decoding="async" />
+        <img class="lever lamp" class:shown={ampIlluminated} src={image(`${head.id}-power-on`)} alt="" aria-hidden="true" width="240" height="345" decoding="async" />
+        <img class="lever lamp" class:shown={!ampIlluminated} src={image(`${head.id}-power-off`)} alt="" aria-hidden="true" width="240" height="345" decoding="async" />
         <span class="tc-tip"><b>{t.rig.power}</b>{ampIlluminated ? t.rig.on : t.rig.off}</span>
       </button>
+
+  {#if channels !== null}
+    <!-- One lamp per capture, the way a channel switch has one LED per
+         channel: green, amber, red as the front end heats up. The name is
+         under every lamp, so the colour never carries it alone. -->
+    <div class="channel-switch" role="radiogroup" aria-label={t.rig.ampChannel}>
+      <small aria-hidden="true">{t.rig.ampChannel.toUpperCase()}</small>
+      <div class="channel-keys">
+        {#each channels as c, i (c.id)}
+          {@const on = c.capture === captureFile}
+          <button bind:this={channelKeys[i]} class="channel-key" type="button" role="radio" aria-checked={on}
+            tabindex={on ? 0 : -1} style:--lamp={`var(--lamp-${c.lamp})`}
+            onclick={() => { if (!on) onchannel(c.capture); }} onkeydown={(e) => stepChannel(e, i)}>
+            <span class="channel-lamp" aria-hidden="true"></span>
+            <span>{t.rig.ampChannels[c.id]}</span>
+          </button>
+        {/each}
+      </div>
+    </div>
+  {/if}
     </section>
   {:else}
     <section class="amp-head neutral" class:illuminated={ampIlluminated} class:bypassed={poweredOff} aria-label={t.rig.neutralAmp}>
@@ -162,33 +179,14 @@
         <div class="amp-brand"><span class="brand-rule"></span><h1>TONECRAFT</h1><span class="brand-rule"></span><p>{t.rig.neutralMotto}</p></div>
       </div>
       <div class="amp-panel">
-        {#if channels !== null}
-          <!-- One lamp per capture, the way a channel switch has one LED per
-               channel: green, amber, red as the front end heats up. The name is
-               under every lamp, so the colour never carries it alone. -->
-          <div class="channel-switch" role="radiogroup" aria-label={t.rig.ampChannel}>
-            <small aria-hidden="true">{t.rig.ampChannel.toUpperCase()}</small>
-            <div class="channel-keys">
-              {#each channels as c, i (c.id)}
-                {@const on = c.capture === captureFile}
-                <button bind:this={channelKeys[i]} class="channel-key" type="button" role="radio" aria-checked={on}
-                  tabindex={on ? 0 : -1} style:--lamp={`var(--lamp-${c.lamp})`}
-                  onclick={() => { if (!on) onchannel(c.capture); }} onkeydown={(e) => stepChannel(e, i)}>
-                  <span class="channel-lamp" aria-hidden="true"></span>
-                  <span>{t.rig.ampChannels[c.id]}</span>
-                </button>
-              {/each}
-            </div>
-          </div>
-        {/if}
         <div class="knob-row">
-          {#each PLATE as c, i (c.id)}
+          {#each PLATE as id, i (id)}
             {#if i === 3}
               <button class="boost-toggle" aria-label={t.rig.groupEnabled.boost} aria-pressed={boosted} onclick={() => onparam('drive_bypass', boosted ? 1 : 0)}>
                 {t.rig.groups.boost.toUpperCase()} <span>{boosted ? '●' : '○'}</span>
               </button>
             {/if}
-            <Knob param={param(c.id)} label={t.params[c.id]} value={values[c.id]!} resetValue={resetValues[c.id]} onchange={(v) => onparam(c.id, v)} />
+            <Knob param={param(id)} label={t.params[id]} value={values[id]!} resetValue={resetValues[id]} onchange={(v) => onparam(id, v)} />
           {/each}
         </div>
         <button class="power-indicator" type="button" aria-label={t.rig.amplifierPower} aria-pressed={ampIlluminated} aria-busy={powerBusy} disabled={powerDisabled} onclick={onpower}>
@@ -208,14 +206,14 @@
      smaller rather than shorter. */
   .amp-stand { width: var(--column); }
 
-  /* --- GUILT: one raster, and only what moves over it -------------------- */
-  .amp-head.guilt {
+  /* --- A photographed head: one raster, and only what moves over it -------------------- */
+  .amp-head.skinned {
     position: relative;
     isolation: isolate;
     aspect-ratio: 1672 / 941;
     --knob-accent: #79608d;
   }
-  .amp-head.guilt img { display: block; width: 100%; height: 100%; }
+  .amp-head.skinned img { display: block; width: 100%; height: 100%; }
   /* The glass is lit in the raster. Turning the amplifier off does not turn a
      lamp off in the image — it lays black over the glass alone, in the shape
      the glass has, so the cast silver around it is untouched. */
@@ -226,10 +224,10 @@
   }
   .skin-night { opacity: .74; }
   .skin-veil { opacity: 0; transition-duration: 150ms; }
-  .guilt.illuminated .skin-night { opacity: 0; }
-  .guilt.bypassed .skin-night { opacity: .86; }
+  .skinned.illuminated .skin-night { opacity: 0; }
+  .skinned.bypassed .skin-night { opacity: .86; }
   .skin-bloom { position: absolute; opacity: 0; pointer-events: none; mix-blend-mode: screen; transition: opacity 1100ms ease-in; }
-  .guilt.illuminated .skin-bloom { opacity: 1; }
+  .skinned.illuminated .skin-bloom { opacity: 1; }
   .skin-bloom img { will-change: opacity; }
 
   /* Every control is placed in the image's own pixels and centred on what the
@@ -290,23 +288,24 @@
   .power-indicator > span.lit { color: #fff; background: var(--violet-600); box-shadow: 0 0 12px #c47adf; }
   .power-indicator small { font: 400 7px/1 var(--display); font-stretch: 125%; letter-spacing: 0.2em; color: var(--text-2); }
   .power-indicator:disabled { opacity: .5; cursor: wait; }
-  /* The channel switch: three keys cut into the panel, the one playing pressed
-     in. Its lamp's glow is a layer whose opacity rises, so it warms. */
-  .channel-switch { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-  .channel-switch > small { font: 400 7px/1 var(--display); font-stretch: 125%; letter-spacing: 0.2em; color: var(--text-2); }
+  /* The channel switch: a footswitch standing between the head's feet. No plate
+     has a place engraved for one, and the picture is empty there, so it takes
+     no room of its own. Three keys, the one playing pressed in. Its lamp's glow is a layer whose opacity rises, so it warms. */
+  .channel-switch { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); }
+  .channel-switch > small { position: absolute; top: 50%; right: calc(100% + 16px); translate: 0 -50%; font: 400 7px/1 var(--display); font-stretch: 125%; letter-spacing: 0.2em; color: var(--text-2); }
   .channel-keys { display: flex; gap: 5px; padding: 4px; border-radius: var(--radius); background: var(--surface-0); box-shadow: inset 0 1px 3px #000a, 0 0 0 1px var(--line); }
   .channel-key {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 8px;
-    min-width: 56px;
-    padding: 9px 7px 8px;
+    min-width: 104px;
+    padding: 9px 10px 8px;
     border: 0;
     border-radius: 3px;
     background: linear-gradient(#29252e, #18151c);
     box-shadow: inset 0 1px 0 #ffffff12, 0 2px 3px #0009;
-    font: 400 7px/1 var(--display);
+    font: 400 10px/1 var(--display);
     font-stretch: 125%;
     letter-spacing: 0.16em;
     text-transform: uppercase;
