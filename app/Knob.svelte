@@ -240,8 +240,8 @@
     margin-left: -1.6%;
     inset-inline-end: auto;
     border-radius: 40% / 5%;
-    background: linear-gradient(#514a57, #6c6572);
-    box-shadow: 0.5px 0 0 #ffffffcc;
+    background: var(--index-fill, linear-gradient(#514a57, #6c6572));
+    box-shadow: 0.5px 0 0 var(--index-lip, #ffffffcc);
     opacity: 1;
     transition: none;
   }

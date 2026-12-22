@@ -6,7 +6,7 @@ This document describes the studio as it is built. `app/tokens.css` holds every 
 
 ## 1. Direction
 
-**A dark studio, one accent.** Tonecraft owns the shell: black and neutral greys, the bar, the chain, the transport, the dialogs. Each amplifier owns only its head: material, inscription, glass, the accent of its knobs. GUILT is the identity of the Lead capture and keeps it while its parameters move; every other capture wears the neutral Tonecraft head. Knobs control existing DSP parameters; a head never implies modelling that is not there.
+**A dark studio, one accent.** Tonecraft owns the shell: black and neutral greys, the bar, the chain, the transport, the dialogs. Each amplifier owns only its head: material, inscription, glass, the accent of its knobs. A head is the identity of its captures and keeps them while their parameters move: GUILT for Lead, BRIAR for British and its three channels, UMBRA for Modern metal boost, FACET for Polyphia, GALA for Modern metal (`app/heads.ts`). Every other capture wears the neutral Tonecraft head. Knobs control existing DSP parameters; a head never implies modelling that is not there.
 
 The shell stays flat: no tolex, no chrome, no decorative screws outside the head. The head is the one place with material, and it earns it by being the object the player is tuning.
 
@@ -69,7 +69,7 @@ Sentence case everywhere except the display face, which is always uppercase.
 
 **The home page stands in the same room.** Its hero and its closing banner are the nave, not the stained glass they used to be, and every screenshot on it is cut to its own silhouette — the amplifier to its cabinet and its lead, a band to the cabinet's corner — so nothing carries a second background inside a page that has one (`scripts/landing-shots.mjs`). No frame on them either: a rounded rectangle and a rectangle's drop shadow describe a rectangle that is no longer there.
 
-**The room is a place, in Tone.** Behind everything, `public/images/bg-guilt.webp`: the nave the head is photographed in, blurred to the depth of field a lens would give it at that distance, so it reads as a place and never competes with the object in front of it. It is fixed to the window, under a scrim that keeps the bar and the transport on their dark surface, and it is Tone's alone — in Play the tab opens edge to edge and a cathedral under a score is noise. Static, 23 kB, decoded once; the only thing that moves over it is the violet light below.
+**The room is a place, in Tone.** Behind everything, `public/images/bg-guilt.webp`: the nave the head is photographed in, blurred to the depth of field a lens would give it at that distance, so it reads as a place and never competes with the object in front of it. It is fixed to the window, under a scrim that keeps the bar and the transport on their dark surface, and it is Tone's alone — in Play the tab opens edge to edge and a cathedral under a score is noise. Static, 23 kB, decoded once; the only thing that moves over it is the violet light below. Each other named head has its own room (`bg-<id>.webp`), and `[data-amp]` in `app/tokens.css` gives the bands that room's tint, lamps and knob caps; their material and the violet accent stay the shell's.
 
 **What floats wears the same material.** The dialogs — settings, welcome, tuner, metronome — and the panels that open from the bands are the shell's own, so they take the band's surface: the cabinet's corner, the light along its top lip, the wells its fields and its keys are cut into. Opaque, not 85 %, and unblurred: a band is a plate in a room and the room reads through it, but a dialog stands over a room that has already gone dark behind it. The tab reader's own panels are not shell and keep their score's white paper.
 
@@ -136,6 +136,8 @@ The rocker owns the end of the plate, and the signature is centred in the gap it
 The glass and the two meters are the whole visualisation layer. There is no spectrum analyser, no oscilloscope, no `AnalyserNode` and no `<canvas>` anywhere in the product. Under `prefers-reduced-motion` the glass holds a steady illumination.
 
 On a pre-rendered preset page, the same illumination is driven by the RMS envelope computed at build time and animated from `audio.currentTime`, with no audio graph.
+
+**The other named heads** are photographs on GUILT's template, so they share its controls and its rules; `scripts/make-heads.mjs` bakes their layers, and only what is lit differs: BRIAR's moon and forest, UMBRA's ring and orbits, FACET's stones, GALA's fan. BRIAR's channel switch is a footswitch between the head's feet, because its plate has no place engraved for one.
 
 ---
 

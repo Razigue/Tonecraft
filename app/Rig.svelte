@@ -26,6 +26,7 @@
   import StudioBar from './StudioBar.svelte';
   import ChainStrip from './ChainStrip.svelte';
   import AmpHead from './AmpHead.svelte';
+  import { headOf } from './heads.ts';
   import Transport from './Transport.svelte';
   import TabTransport from './TabTransport.svelte';
   import Tour, { type TourFigure, type TourStep } from './Tour.svelte';
@@ -717,7 +718,7 @@
   /** The tone as the head stands: what a take is exported through. */
   const recordingTone = $derived({ values, capture, cab, cabRevision });
   const level = (v: number): number => Math.min(1, Math.sqrt(Math.max(0, v)) * 1.6);
-  const isGuilt = $derived(captureFile === PRESETS[0]?.capture);
+  const head = $derived(headOf(captureFile));
   /** The head's channel switch, while what plays is one of a preset's channels. */
   const channels = $derived(channelsOf(captureFile)?.channels ?? null);
   const ampIlluminated = $derived(engineState === 'running' && !poweredOff);
@@ -1332,7 +1333,7 @@
      nothing scrolling. A tester arrived with no guitar to try any of it with, so
      they get a page to read: the same bar, the same chain, the same head, the
      demo and the reader under it, scrolling as a page does (CLAUDE.md §4). -->
-<div class="page" class:tester class:touring data-amp={isGuilt ? "guilt" : "neutral"} data-view={tester ? "tone" : view} style:--dock={`${dockHeight}px`} bind:clientWidth={pageWidth}>
+<div class="page" class:tester class:touring data-amp={head?.id ?? 'neutral'} data-room={head === null ? undefined : ''} data-view={tester ? "tone" : view} style:--dock={`${dockHeight}px`} bind:clientWidth={pageWidth}>
   <StudioBar view={tester ? 'tone' : view} onview={chooseView} {latencyMs} {latencyDetail} {touring} showTour={tester} showModes={!tester} settingsDisabled={engineState === 'starting'}
     ontour={() => (touring = true)} onsettings={openSettings} />
 
@@ -1360,11 +1361,11 @@
 
     {#if tester || view === 'tone'}
       <div class="amp-slot" bind:clientHeight={slotHeight} bind:clientWidth={slotWidth}>
-        <!-- The room's light: violet from behind the head, brighter as it plays.
+        <!-- The room's light: its own colour from behind the head, brighter as it plays.
              One static gradient; only its opacity follows the signal. -->
         <div class="room-light" aria-hidden="true" style:opacity={ampIlluminated ? 0.55 + light * 0.45 : 0.25}></div>
         <div class="amp-frame" bind:this={ampFrame} style:zoom={ampZoom === 1 ? null : ampZoom}>
-          <AmpHead {isGuilt} {ampIlluminated} {poweredOff} {light} {veil} {values} {resetValues}
+          <AmpHead {head} {ampIlluminated} {poweredOff} {light} {veil} {values} {resetValues}
             powerBusy={engineState === 'starting'} powerDisabled={engineState === 'starting' || detecting}
             {channels} {captureFile} onchannel={(file) => void chooseCapture(file, true)}
             onparam={setParam} onpower={() => void power()} />
@@ -1720,8 +1721,8 @@
      settles. */
   .amp-frame { position: relative; display: flex; justify-content: center; width: max-content; }
   .amp-frame > :global(.amp-stand) { position: relative; flex: none; }
-  /* The room itself, behind everything: the nave the head is photographed in,
-     blurred to the depth of field a lens would give it at that distance, so it
+  /* The room itself, behind everything: the one the head stands in (`--room`,
+     app/tokens.css; the nave under a head without one). GUILT's is blurred to the depth of field a lens would give it at that distance, so it
      reads as a place and never competes with the object in front of it. Tone
      only — in Play the tab is edge to edge and a cathedral under a score is
      noise. A scrim keeps the bar and the transport on their dark surface; the
@@ -1735,7 +1736,7 @@
     pointer-events: none;
     background:
       linear-gradient(#09080bb3, #09080b73 38%, #09080bdb),
-      url('/images/bg-guilt.webp') center / cover no-repeat;
+      var(--room, url('/images/bg-guilt.webp')) center / cover no-repeat;
     opacity: 0;
     transition: opacity var(--dur-settle) var(--ease-out);
   }
@@ -1747,7 +1748,7 @@
     inset: -16px calc(-1 * var(--gutter));
     pointer-events: none;
     background:
-      radial-gradient(ellipse 46% 42% at 50% 44%, #7b3fa044, transparent 72%),
+      radial-gradient(ellipse 46% 42% at 50% 44%, var(--room-light, #7b3fa044), transparent 72%),
       radial-gradient(ellipse 30% 6% at 50% 96%, #000c, transparent 70%);
     will-change: opacity;
     transition: opacity 150ms linear;
